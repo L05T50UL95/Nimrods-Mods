@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37301.10
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NimrodsQoLMod", "UnlimitedRerollsMod\NimrodsQoLMod.csproj", "{DAFA608C-81A6-4B83-AC9E-D96ED03536BF}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
+		Release|Any CPU = Release|Any CPU
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DAFA608C-81A6-4B83-AC9E-D96ED03536BF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DAFA608C-81A6-4B83-AC9E-D96ED03536BF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DAFA608C-81A6-4B83-AC9E-D96ED03536BF}.Debug|x64.ActiveCfg = Debug|x64
+		{DAFA608C-81A6-4B83-AC9E-D96ED03536BF}.Debug|x64.Build.0 = Debug|x64
+		{DAFA608C-81A6-4B83-AC9E-D96ED03536BF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DAFA608C-81A6-4B83-AC9E-D96ED03536BF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DAFA608C-81A6-4B83-AC9E-D96ED03536BF}.Release|x64.ActiveCfg = Release|x64
+		{DAFA608C-81A6-4B83-AC9E-D96ED03536BF}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {7DA4996E-99D6-4AC9-8D70-0CA519091964}
+	EndGlobalSection
+EndGlobal
