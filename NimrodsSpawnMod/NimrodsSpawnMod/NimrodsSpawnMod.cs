@@ -1,4 +1,4 @@
-﻿// NimrodsSpawnMod - Standalone mini-boss spawn timer mod for NIMRODS
+// NimrodsSpawnMod - Standalone mini-boss spawn timer mod for NIMRODS
 // ALL 15 BOSS IDs CONFIRMED via DumpBossIds tool against live beta (0.11.12)
 // Biome filtering uses AirdropSpawnSetupSystem.CurrentBiomeIndex (static)
 // and BiomeEntity.Biome_XXX_INDEX constants — no magic numbers.
@@ -7,12 +7,9 @@
 // assemblies), enable ShowDebug, look for "[BiomeIdx]" in the log during a
 // run, then replace the INDEX comparisons with the logged int values.
 //
-// KING SLIME DISABLED as a spawn choice (still 07/29/26) — forced spawns of
-// enemy_miniboss_kingslime via EnemyManager.Spawn crash the game (Burst-
-// compiled KingSlimeAIBrainSystem hard-crashes, likely missing a component
-// normally attached only via the scripted boss-room encounter). Left in the
-// DumpMinibossIds candidate list since that only checks ID resolution and
-// never actually spawns anything.
+// KING SLIME RE-ENABLED (08/04/26) — Fiveamp patched the underlying crash/
+// invincibility bug in 0.11.24 ("Fixed a crash involving King Gloopar III").
+// Confirmed working via forced spawn test, no crash observed.
 //
 // SHROOMITE DISABLED (08/01/26) — FEntityManager.Get<EnemyEntity> consistently
 // returns null for 'enemy_miniboss_shroomite' when spawned outside Violet Forest,
@@ -20,7 +17,14 @@
 // issue where the entity data isn't resident unless the player is in/near that
 // biome. Unlike King Slime, this fails safely (no crash) — just a null spawn
 // attempt that's silently skipped, but it eats a bag draw for nothing.
-
+//
+// WARM-UP FIX (added): FEntityManager.Get<EnemyEntity> is a generic IL2Cpp
+// interop method. Calling it for the first time ever from inside OnUpdate()
+// (which runs inside a MonoMod-hooked trampoline) triggers a fatal CLR crash —
+// the generic method's interop stub tries to JIT-compile while already inside
+// another MonoMod trampoline. Fix: call it once, harmlessly, during
+// OnInitializeMelon (a safe, non-hooked context) so the JIT work happens there
+// instead. Same root cause/fix pattern as the crash hit in NimrodsGeneCustomizer.
 using System;
 using System.Collections.Generic;
 using Il2Cpp;
@@ -28,10 +32,8 @@ using MelonLoader;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
-
 [assembly: MelonInfo(typeof(NimrodsSpawnMod.NimrodsSpawnMod), "NimrodsSpawnMod", "1.1.0", "L05T50UL95")]
 [assembly: MelonGame("Fiveamp", "NIMRODS")]
-
 namespace NimrodsSpawnMod
 {
     public class NimrodsSpawnMod : MelonMod
@@ -54,7 +56,6 @@ namespace NimrodsSpawnMod
             "enemy_miniboss_vipress",
             "enemy_miniboss_kingslime",
         };
-
         // desert_01 + bee biomes grouped together — thematically barrens-adjacent
         private static readonly List<string> BarrensBosses = new List<string>
         {
@@ -64,7 +65,6 @@ namespace NimrodsSpawnMod
             "enemybarrens_miniboss_arachnia",
             "enemy_miniboss_beeswarm_leader",
         };
-
         private static readonly List<string> VioletForestBosses = new List<string>
         {
             "enemy_miniboss_shroomite",
@@ -72,7 +72,6 @@ namespace NimrodsSpawnMod
             "enemy_miniboss_puffpuff",
             "enemy_miniboss_salshrieker",
         };
-
         // Full pool — used when BiomeFilter=false or biome is secret/unknown
         private static readonly List<string> AllBosses = new List<string>
         {
@@ -111,8 +110,38 @@ namespace NimrodsSpawnMod
             DumpBossIds = _cfg.CreateEntry("DumpBossIds", false, "Test all boss IDs once at run start");
 
             GameManager.WhenGameStart += new Action(OnGameStart);
+
+            WarmUpInteropCalls();
+
             MelonLogger.Msg("[NimrodsSpawnMod] Loaded — Interval: " + SpawnInterval.Value
                           + "s  BiomeFilter: " + BiomeFilter.Value);
+        }
+
+        // Forces the generic FEntityManager.Get<EnemyEntity> interop stub to JIT-compile
+        // here, in a safe non-hooked context, instead of lazily on first real use inside
+        // the MonoMod-hooked OnUpdate() — which is what caused the fatal CLR crash.
+        private static void WarmUpInteropCalls()
+        {
+            try
+            {
+                MelonLogger.Msg("[NimrodsSpawnMod] Warming up FEntityManager.Get<EnemyEntity>...");
+                FEntityManager.Get<EnemyEntity>("enemy_miniboss_kingslime");
+
+                MelonLogger.Msg("[NimrodsSpawnMod] Warming up BiomeEntity index lookups...");
+                _ = BiomeEntity.Biome_Forest_01_INDEX;
+                _ = BiomeEntity.Biome_Forest_02_INDEX;
+                _ = BiomeEntity.Biome_ForestMaze_01_INDEX;
+                _ = BiomeEntity.Biome_Desert_01_INDEX;
+                _ = BiomeEntity.Biome_Bees_01_INDEX;
+                _ = BiomeEntity.Biome_Bees_02_INDEX;
+                _ = BiomeEntity.Biome_Bzz_01_INDEX;
+                _ = BiomeEntity.Biome_VioletForest_01_INDEX;
+                _ = BiomeEntity.Biome_VioletForest_02_INDEX;
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Msg("[NimrodsSpawnMod] Warm-up call threw (expected if game isn't loaded yet): " + ex.Message);
+            }
         }
 
         public override void OnDeinitializeMelon()
@@ -134,17 +163,13 @@ namespace NimrodsSpawnMod
         public override void OnUpdate()
         {
             if (!GameManager.RunActive) return;
-
             if (DumpBossIds.Value && !_dumped)
             {
                 if (GetTimePassed() > 2f) { DumpMinibossIds(); _dumped = true; }
             }
-
             if (!Enabled.Value) return;
-
             float t = GetTimePassed();
             if (t <= 0f) return;
-
             if (t >= _lastSpawnTime + SpawnInterval.Value)
             {
                 TrySpawnMiniBoss();
@@ -161,22 +186,18 @@ namespace NimrodsSpawnMod
                 if (ShowDebug.Value) MelonLogger.Msg("[NimrodsSpawnMod] Skipping — no player model");
                 return;
             }
-
             _isSpawning = true;
             try
             {
                 List<string> pool = GetBossPool();
                 if (pool.Count == 0) { MelonLogger.Error("[NimrodsSpawnMod] Pool empty!"); return; }
-
                 string bossId = DrawFromBag(pool);
                 UnitEntity entity = FEntityManager.Get<EnemyEntity>(bossId);
-
                 if (entity == null)
                 {
                     MelonLogger.Error($"[NimrodsSpawnMod] Entity null for '{bossId}'");
                     return;
                 }
-
                 float3 playerPos = PlayerManager.MainPlayerModel.LocalTransform.Position;
                 float2 offset = math.normalizesafe(
                     new float2(UnityEngine.Random.Range(-1f, 1f),
@@ -184,7 +205,6 @@ namespace NimrodsSpawnMod
                 ) * UnityEngine.Random.Range(8f, 12f);
                 float3 spawnPos = new float3(playerPos.x + offset.x,
                                             playerPos.y + offset.y, playerPos.z);
-
                 if (EnemyManager.Spawn(entity, spawnPos) != null)
                 {
                     _spawnedThisRun++;
@@ -199,6 +219,7 @@ namespace NimrodsSpawnMod
             }
             finally { _isSpawning = false; }
         }
+
         private static string DrawFromBag(List<string> pool)
         {
             if (_bossBag.Count == 0)
@@ -211,7 +232,6 @@ namespace NimrodsSpawnMod
                 }
                 if (ShowDebug.Value) MelonLogger.Msg("[NimrodsSpawnMod] Bag refilled and shuffled");
             }
-
             string next = _bossBag[_bossBag.Count - 1];
             _bossBag.RemoveAt(_bossBag.Count - 1);
             return next;
@@ -221,10 +241,8 @@ namespace NimrodsSpawnMod
         private static List<string> GetBossPool()
         {
             if (!BiomeFilter.Value) return AllBosses;
-
             int idx = GetCurrentBiomeIndex();
             if (ShowDebug.Value) MelonLogger.Msg($"[NimrodsSpawnMod] [BiomeIdx] {idx}");
-
             // Forest biomes → Forest pool
             if (idx == BiomeEntity.Biome_Forest_01_INDEX ||
                 idx == BiomeEntity.Biome_Forest_02_INDEX ||
