@@ -66,8 +66,8 @@ TeslaDamageMultiplier, Upgrade_CapacityBoost, VisionRange, XPDropMultiplier, XPG
 
 ## Valid `_LogicType` values
 
-Confirmed via in-game testing: `Flat`, `Percentage`. Likely also valid but not yet confirmed:
-`Multiplier`. Check the log for a warning if a value doesn't parse.
+All three confirmed via in-game testing: `Flat`, `Percentage`, `Multiplier` (Steadyhand Gene's
+"Reduces Bullet Spread by ×0.3" confirmed Multiplier is real and in active use).
 
 **Important:** if you flip a gene's `_LogicType`, its existing `_Strength` number was tuned for
 the *old* channel and can produce wildly different (often absurdly large) results in the new one
@@ -83,35 +83,46 @@ singletons). If you want to type the full internal property name instead, that w
 
 ---
 
-## The 21 genes and what we know about them
+## The 21 genes — all confirmed in-game
 
-`InferredVanillaStat`/`InferredLogicType` are best-guess documentation built from name-matching,
-not a full line-by-line confirmation. Entries marked **(CONFIRMED)** were directly observed
-in-game during testing.
+All 21 genes below were directly observed in-game (name, target stat, and Flat/Percentage/
+Multiplier all confirmed from actual tooltips). `InferredVanillaStat` originally started as a
+name-matching guess for 15 of these — most guesses were correct, but three had the wrong logic
+type and one (Steadyhand/Accuracy) turned out to use a Multiplier channel not previously known to
+exist in this game's data at all.
 
-| Index field | Vanilla name | Inferred stat | Inferred logic | Mod default |
+| Index field | Vanilla name | Stat | Logic | Mod default |
 |---|---|---|---|---|
-| `GeneEntity_AbilityChargeGain_INDEX` | unconfirmed | Ability_ChargeGain | Flat | — |
-| `GeneEntity_AbilityDamage_INDEX` | unconfirmed | AbilityDamage | Flat | — |
-| `GeneEntity_Accuracy_INDEX` | unconfirmed | GunInaccuracy | Flat | — |
-| `GeneEntity_AirdropCapacity_INDEX` | unconfirmed | Upgrade_CapacityBoost | Flat | — |
-| `GeneEntity_AreaofEffectSize_INDEX` | unconfirmed | EffectSizeStat | Percentage | — |
-| `GeneEntity_Armor_INDEX` | unconfirmed | ArmorStat | Flat | — |
-| `GeneEntity_AttackSpeed_INDEX` | unconfirmed | GunFireRatePerSecond | Percentage | — |
-| `GeneEntity_CollectionRange_INDEX` | **Magnetism Gene (CONFIRMED)** | CollectionRange | Percentage | **Shape=Triangle, Strength=0.5** |
-| `GeneEntity_CritDamage_INDEX` | unconfirmed | CritMultiplier | Percentage | — |
-| `GeneEntity_CritRate_INDEX` | unconfirmed | CritChance | Percentage | — |
-| `GeneEntity_DodgeSkill_INDEX` | unconfirmed | DodgeSkill | Percentage | — |
-| `GeneEntity_HP_INDEX` | **Fortitude Gene (CONFIRMED)** | HealthMaxStat | Flat | **LogicType=Percentage** |
-| `GeneEntity_HPRegen_INDEX` | **Mending Gene (CONFIRMED)** | HealthRegenRatePerSecond | Flat | — |
-| `GeneEntity_MoveSpeed_INDEX` | unconfirmed | CharacterMovementSpeed | Percentage | — |
-| `GeneEntity_ProjectileDamage_INDEX` | unconfirmed | ProjectileDamage | Percentage | — |
-| `GeneEntity_ProjectileVelocity_INDEX` | unconfirmed | ProjectileVelocity | Percentage | — |
-| `GeneEntity_ReloadSpeed_INDEX` | unconfirmed | GunReloadRate | Percentage | — |
-| `GeneEntity_ResourceCollectionRate_INDEX` | **Greed Gene (CONFIRMED)** | ResourceGained | Percentage | — |
-| `GeneEntity_ResourceDropChance_INDEX` | **Prospector Gene (CONFIRMED)** | ResourceDropChance | Percentage | — |
-| `GeneEntity_StatusEffectDuration_INDEX` | **Affliction Gene (CONFIRMED)** | StatusEffectDurationSeconds | Percentage | — |
-| `GeneEntity_VisionRange_INDEX` | unconfirmed | VisionRange | Percentage | — |
+| `GeneEntity_AbilityChargeGain_INDEX` | Stimulant Gene | Ability_ChargeGain | Percentage | — |
+| `GeneEntity_AbilityDamage_INDEX` | Volatility Gene | AbilityDamage | Percentage | — |
+| `GeneEntity_Accuracy_INDEX` | Steadyhand Gene | GunInaccuracy | **Multiplier** | — |
+| `GeneEntity_AirdropCapacity_INDEX` | Windfall Gene | Upgrade_CapacityBoost | Flat | — |
+| `GeneEntity_AreaofEffectSize_INDEX` | Radiance Gene | EffectSizeStat | Percentage | — |
+| `GeneEntity_Armor_INDEX` | Toughskin Gene | ArmorStat | Flat | — |
+| `GeneEntity_AttackSpeed_INDEX` | Frenzy Gene | GunFireRatePerSecond | Percentage | — |
+| `GeneEntity_CollectionRange_INDEX` | Magnetism Gene | CollectionRange | Percentage | **Shape=Triangle, Strength=0.5** |
+| `GeneEntity_CritDamage_INDEX` | Deadeye Gene | CritMultiplier | Percentage | — |
+| `GeneEntity_CritRate_INDEX` | Morksman Gene | CritChance | Percentage | — |
+| `GeneEntity_DodgeSkill_INDEX` | Evasion Gene | DodgeSkill | **Flat** | — |
+| `GeneEntity_HP_INDEX` | Fortitude Gene | HealthMaxStat | Flat | **LogicType=Percentage** |
+| `GeneEntity_HPRegen_INDEX` | Mending Gene | HealthRegenRatePerSecond | Flat | — |
+| `GeneEntity_MoveSpeed_INDEX` | Swiftness Gene | CharacterMovementSpeed | Percentage | — |
+| `GeneEntity_ProjectileDamage_INDEX` | Savage Gene | ProjectileDamage | Percentage | — |
+| `GeneEntity_ProjectileVelocity_INDEX` | Acceleront Gene | ProjectileVelocity | Percentage | — |
+| `GeneEntity_ReloadSpeed_INDEX` | Tactical Gene | GunReloadRate | Percentage | — |
+| `GeneEntity_ResourceCollectionRate_INDEX` | Greed Gene | ResourceGained | Percentage | — |
+| `GeneEntity_ResourceDropChance_INDEX` | Prospector Gene | ResourceDropChance | Percentage | — |
+| `GeneEntity_StatusEffectDuration_INDEX` | Affliction Gene | StatusEffectDurationSeconds | Percentage | — |
+| `GeneEntity_VisionRange_INDEX` | Forsight Gene | VisionRange | Percentage | — |
+
+**Corrections from the original name-matching guesses:** Evasion (flat, not percentage),
+Volatility and Stimulant (percentage, not flat). **New discovery:** Steadyhand is the first
+confirmed use of the `Multiplier` logic type in this data (`×0.3` bullet spread reduction) —
+confirms `Multiplier` is a real, valid value for `_LogicType`, not just a guess.
+
+Note: "Forsight" and "Morksman" are spelled that way in the game's own UI (not typos introduced
+here) — worth keeping the exact in-game spelling if you ever reference these by name in your own
+notes or Discord posts.
 
 ---
 
