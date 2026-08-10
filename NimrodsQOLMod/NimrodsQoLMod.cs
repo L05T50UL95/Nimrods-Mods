@@ -3,7 +3,7 @@ using HarmonyLib;
 using Il2Cpp;
 using MelonLoader;
 
-[assembly: MelonInfo(typeof(NimrodsQoLMod.NimrodsQoLMain), "NIMRODS QoL Mod", "1.0.0", "L05T50UL95")]
+[assembly: MelonInfo(typeof(NimrodsQoLMod.NimrodsQoLMain), "NIMRODS QoL Mod", "1.1.0", "L05T50UL95")]
 [assembly: MelonGame("Fiveamp", "NIMRODS")]
 
 namespace NimrodsQoLMod
@@ -11,10 +11,15 @@ namespace NimrodsQoLMod
     public class NimrodsQoLMain : MelonMod
     {
         public static MelonPreferences_Category _cfg;
+        public static MelonPreferences_Entry<int> AirdropCapacity;
 
         public override void OnInitializeMelon()
         {
             _cfg = MelonPreferences.CreateCategory("NimrodsQoLMod");
+
+            AirdropCapacity = _cfg.CreateEntry(
+                "AirdropCapacity", -1,
+                description: "Overrides airdrop pod capacity. -1 = keep vanilla capacity untouched (default).");
 
             GameManager.WhenGameStart += new Action(() =>
             {
@@ -64,7 +69,11 @@ namespace NimrodsQoLMod
         }
     }
 
-    // ── Airdrop Capacity 8 ✅ ──────────────────────────────────────────
+    // ── Airdrop Capacity (configurable, vanilla by default) ──────────
+    // Postfix on SetupAirdrop, NOT a Prefix on RollForUpgrades -- that was
+    // the original fatal CLR crash fix and must stay this way. -1 (default)
+    // means the field is never touched at all; vanilla stays exactly vanilla
+    // with zero config set.
     [HarmonyPatch(typeof(UIGunUpgradeScreen), "SetupAirdrop")]
     public static class CapacityPatch
     {
@@ -73,11 +82,17 @@ namespace NimrodsQoLMod
         {
             try
             {
-                if (airdropType != null)
+                if (airdropType == null) return;
+
+                int configured = NimrodsQoLMain.AirdropCapacity.Value;
+                if (configured < 0)
                 {
-                    MelonLogger.Msg($"[NimrodsQoLMod] Vanilla airdrop baseCapacity was: {airdropType.baseCapacity}");
-                    airdropType.baseCapacity = 3;
+                    // Vanilla -- do not touch baseCapacity at all.
+                    return;
                 }
+
+                MelonLogger.Msg($"[NimrodsQoLMod] Vanilla airdrop baseCapacity was: {airdropType.baseCapacity}, overriding to {configured}");
+                airdropType.baseCapacity = configured;
             }
             catch (Exception ex) { MelonLogger.Error("Capacity: " + ex.Message); }
         }

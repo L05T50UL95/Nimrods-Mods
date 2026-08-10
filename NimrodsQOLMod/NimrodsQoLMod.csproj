@@ -72,14 +72,8 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>D:\SteamLibrary\steamapps\common\NIMRODS\MelonLoader\Il2CppAssemblies\Assembly-CSharp.dll</HintPath>
     </Reference>
-    <Reference Include="AssetRipper.Primitives, Version=3.2.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\AssetRipper.Primitives.3.2.0\lib\net461\AssetRipper.Primitives.dll</HintPath>
-    </Reference>
     <Reference Include="AssetsTools.NET, Version=3.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <HintPath>..\packages\AssetsTools.NET.3.0.4\lib\net40\AssetsTools.NET.dll</HintPath>
-    </Reference>
-    <Reference Include="bHapticsLib, Version=1.0.6.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\bHapticsLib.1.0.6\lib\net45\bHapticsLib.dll</HintPath>
     </Reference>
     <Reference Include="Il2CppInterop.Runtime">
       <HintPath>D:\SteamLibrary\steamapps\common\NIMRODS\MelonLoader\net6\Il2CppInterop.Runtime.dll</HintPath>
@@ -177,9 +171,6 @@
     </Reference>
     <Reference Include="UnityEngine.UI">
       <HintPath>D:\SteamLibrary\steamapps\common\NIMRODS\MelonLoader\Il2CppAssemblies\UnityEngine.UI.dll</HintPath>
-    </Reference>
-    <Reference Include="WebSocketDotNet, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\WebSocketDotNet.1.0.0\lib\net45\WebSocketDotNet.dll</HintPath>
     </Reference>
   </ItemGroup>
   <ItemGroup>
