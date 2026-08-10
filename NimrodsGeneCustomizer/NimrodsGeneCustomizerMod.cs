@@ -1,15 +1,15 @@
 // NimrodsGeneCustomizerMod.cs
 //
-// Full rewrite: ONE unified, player-configurable system covering all 21 base genes in NIMRODS
-// (Beta 0.11.24).
+// MelonLoader entrypoint + Harmony patch layer for NimrodsGeneCustomizer
+// (Beta 0.11.24). All player-facing config (the 21-gene table, defaults,
+// MelonPreferences entries) lives in GeneConfig.cs -- this file only wires
+// that config into the game at runtime.
 //
-// Every gene gets five tunable fields: Name, TargetStat, LogicType, Strength, Shape.
-// All five default to "leave exactly vanilla" (blank string / -1 float), EXCEPT two genes that
-// carry non-blank defaults baked into the GeneDescriptor table below:
-//   - Magnetism (CollectionRange): default Shape = Triangle, default Strength = 0.5
-//   - Fortitude (HP): default LogicType = Percentage
-//
-// Every field is still fully overridable through the config file.
+// OnLateInitializeMelon does a mandatory warm-up pass (StatEntityLookup.All,
+// GeneShapeEntityLookup.All, gene index resolution) BEFORE PatchAll() runs.
+// This is required: first-touch IL2Cpp interop calls made from inside a
+// Harmony-hooked method throw a fatal CLR error (0x80131506). Pre-resolving
+// everything here avoids ever hitting that code path from inside a patch.
 
 using System;
 using System.Collections.Generic;
@@ -18,7 +18,7 @@ using HarmonyLib;
 using Il2Cpp;
 using MelonLoader;
 
-[assembly: MelonInfo(typeof(NimrodsGeneCustomizer.NimrodsGeneCustomizerMod), "NimrodsGeneCustomizer", "0.2", "L05T50UL95")]
+[assembly: MelonInfo(typeof(NimrodsGeneCustomizer.NimrodsGeneCustomizerMod), "NimrodsGeneCustomizer", "0.2.1", "L05T50UL95")]
 [assembly: MelonGame("Fiveamp", "NIMRODS")]
 namespace NimrodsGeneCustomizer
 {
@@ -63,195 +63,6 @@ namespace NimrodsGeneCustomizer
                 MelonLogger.Error("[NimrodsGeneCustomizer] Harmony patch FAILED: " + ex);
             }
         }
-    }
-
-    internal class GeneDescriptor
-    {
-        public string IndexFieldName;
-        public string VanillaDisplayName;
-        public string InferredVanillaStat;
-        public string InferredLogicType;
-
-        public string DefaultName = "";
-        public string DefaultTargetStat = "";
-        public string DefaultLogicType = "";
-        public float DefaultStrength = -1f;
-        public string DefaultShape = "";
-    }
-
-    internal static class GeneConfig
-    {
-        public static MelonPreferences_Category Category;
-
-        internal struct GeneEntrySet
-        {
-            public MelonPreferences_Entry<string> Name;
-            public MelonPreferences_Entry<string> TargetStat;
-            public MelonPreferences_Entry<string> LogicType;
-            public MelonPreferences_Entry<float> Strength;
-            public MelonPreferences_Entry<string> Shape;
-        }
-
-        public static Dictionary<string, GeneEntrySet> Entries = new Dictionary<string, GeneEntrySet>();
-
-        public static readonly List<GeneDescriptor> Genes = new List<GeneDescriptor>
-        {
-            new GeneDescriptor { IndexFieldName = "GeneEntity_AbilityChargeGain_INDEX",      VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "Ability_ChargeGain",       InferredLogicType = "Flat" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_AbilityDamage_INDEX",          VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "AbilityDamage",            InferredLogicType = "Flat" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_Accuracy_INDEX",               VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "GunInaccuracy",            InferredLogicType = "Flat" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_AirdropCapacity_INDEX",        VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "Upgrade_CapacityBoost",    InferredLogicType = "Flat" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_AreaofEffectSize_INDEX",       VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "EffectSizeStat",           InferredLogicType = "Percentage" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_Armor_INDEX",                  VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "ArmorStat",                InferredLogicType = "Flat" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_AttackSpeed_INDEX",            VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "GunFireRatePerSecond",     InferredLogicType = "Percentage" },
-
-            new GeneDescriptor
-            {
-                IndexFieldName = "GeneEntity_CollectionRange_INDEX",
-                VanillaDisplayName = "Magnetism Gene (CONFIRMED)",
-                InferredVanillaStat = "CollectionRange",
-                InferredLogicType = "Percentage",
-                DefaultShape = "Triangle",
-                DefaultStrength = 0.5f,
-            },
-
-            new GeneDescriptor { IndexFieldName = "GeneEntity_CritDamage_INDEX",             VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "CritMultiplier",           InferredLogicType = "Percentage" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_CritRate_INDEX",               VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "CritChance",               InferredLogicType = "Percentage" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_DodgeSkill_INDEX",             VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "DodgeSkill",               InferredLogicType = "Percentage" },
-
-            new GeneDescriptor
-            {
-                IndexFieldName = "GeneEntity_HP_INDEX",
-                VanillaDisplayName = "Fortitude Gene (CONFIRMED)",
-                InferredVanillaStat = "HealthMaxStat",
-                InferredLogicType = "Flat",
-                DefaultLogicType = "Percentage",
-            },
-
-            new GeneDescriptor { IndexFieldName = "GeneEntity_HPRegen_INDEX",                VanillaDisplayName = "Mending Gene (CONFIRMED)", InferredVanillaStat = "HealthRegenRatePerSecond", InferredLogicType = "Flat" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_MoveSpeed_INDEX",              VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "CharacterMovementSpeed",   InferredLogicType = "Percentage" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_ProjectileDamage_INDEX",       VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "ProjectileDamage",         InferredLogicType = "Percentage" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_ProjectileVelocity_INDEX",     VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "ProjectileVelocity",       InferredLogicType = "Percentage" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_ReloadSpeed_INDEX",            VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "GunReloadRate",            InferredLogicType = "Percentage" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_ResourceCollectionRate_INDEX", VanillaDisplayName = "Greed Gene (CONFIRMED)", InferredVanillaStat = "ResourceGained",         InferredLogicType = "Percentage" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_ResourceDropChance_INDEX",     VanillaDisplayName = "Prospector Gene (CONFIRMED)", InferredVanillaStat = "ResourceDropChance", InferredLogicType = "Percentage" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_StatusEffectDuration_INDEX",   VanillaDisplayName = "Affliction Gene (CONFIRMED)", InferredVanillaStat = "StatusEffectDurationSeconds", InferredLogicType = "Percentage" },
-            new GeneDescriptor { IndexFieldName = "GeneEntity_VisionRange_INDEX",            VanillaDisplayName = "(unconfirmed name)", InferredVanillaStat = "VisionRange",              InferredLogicType = "Percentage" },
-        };
-
-        public static void Initialize()
-        {
-            Category = MelonPreferences.CreateCategory("NimrodsGeneCustomizer");
-
-            foreach (var gene in Genes)
-            {
-                string key = gene.IndexFieldName;
-
-                var entrySet = new GeneEntrySet
-                {
-                    Name = Category.CreateEntry(
-                        key + "_Name", gene.DefaultName,
-                        description: $"Rename this gene. Blank = keep vanilla name. Vanilla: {gene.VanillaDisplayName}"),
-
-                    TargetStat = Category.CreateEntry(
-                        key + "_TargetStat", gene.DefaultTargetStat,
-                        description: $"Repoint this gene to a different stat by name. Blank = keep vanilla stat (likely {gene.InferredVanillaStat}, unconfirmed). See README for the full valid name list."),
-
-                    LogicType = Category.CreateEntry(
-                        key + "_LogicType", gene.DefaultLogicType,
-                        description: "Force Flat / Percentage / Multiplier. Blank = keep vanilla (or this mod's default, if one is set below)."),
-
-                    Strength = Category.CreateEntry(
-                        key + "_Strength", gene.DefaultStrength,
-                        description: "Overrides maxStrengthValue. -1 = keep vanilla (or this mod's default, if one is set below)."),
-
-                    Shape = Category.CreateEntry(
-                        key + "_Shape", gene.DefaultShape,
-                        description: "Force Square / Circle / Triangle. Blank = keep vanilla shape (or this mod's default, if one is set below)."),
-                };
-
-                Entries[key] = entrySet;
-            }
-        }
-    }
-
-    internal static class StatEntityLookup
-    {
-        private static Dictionary<string, StatEntity> _lookup;
-
-        public static Dictionary<string, StatEntity> All
-        {
-            get
-            {
-                if (_lookup == null)
-                {
-                    _lookup = new Dictionary<string, StatEntity>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var prop in typeof(StatEntity).GetProperties(BindingFlags.Public | BindingFlags.Static))
-                    {
-                        if (prop.PropertyType == typeof(StatEntity))
-                        {
-                            var value = prop.GetValue(null) as StatEntity;
-                            if (value != null)
-                                _lookup[prop.Name] = value;
-                        }
-                    }
-                }
-                return _lookup;
-            }
-        }
-
-        public static StatEntity Resolve(string name)
-        {
-            if (string.IsNullOrWhiteSpace(name)) return null;
-            return All.TryGetValue(name.Trim(), out var stat) ? stat : null;
-        }
-    }
-
-    internal static class GeneShapeEntityLookup
-    {
-        private static Dictionary<string, GeneShapeEntity> _lookup;
-
-        public static Dictionary<string, GeneShapeEntity> All
-        {
-            get
-            {
-                if (_lookup == null)
-                {
-                    _lookup = new Dictionary<string, GeneShapeEntity>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var prop in typeof(GeneShapeEntity).GetProperties(BindingFlags.Public | BindingFlags.Static))
-                    {
-                        if (prop.PropertyType == typeof(GeneShapeEntity))
-                        {
-                            var value = prop.GetValue(null) as GeneShapeEntity;
-                            if (value != null)
-                            {
-                                _lookup[prop.Name] = value;
-
-                                if (prop.Name.IndexOf("Square", StringComparison.OrdinalIgnoreCase) >= 0)
-                                    _lookup["Square"] = value;
-                                if (prop.Name.IndexOf("Circular", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    prop.Name.IndexOf("Circle", StringComparison.OrdinalIgnoreCase) >= 0)
-                                    _lookup["Circle"] = value;
-                                if (prop.Name.IndexOf("Triangle", StringComparison.OrdinalIgnoreCase) >= 0)
-                                    _lookup["Triangle"] = value;
-                            }
-                        }
-                    }
-                }
-                return _lookup;
-            }
-        }
-
-        public static GeneShapeEntity Resolve(string name)
-        {
-            if (string.IsNullOrWhiteSpace(name)) return null;
-            return All.TryGetValue(name.Trim(), out var shape) ? shape : null;
-        }
-    }
-
-    internal static class GeneOverrideState
-    {
-        public static Dictionary<int, string> NameOverrides = new Dictionary<int, string>();
-        public static HashSet<int> CustomizedIndices = new HashSet<int>();
     }
 
     [HarmonyPatch(typeof(GeneManager), "Initialize")]
