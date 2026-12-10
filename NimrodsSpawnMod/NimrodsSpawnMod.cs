@@ -17,6 +17,12 @@
 // issue where the entity data isn't resident unless the player is in/near that
 // biome. Unlike King Slime, this fails safely (no crash) — just a null spawn
 // attempt that's silently skipped, but it eats a bag draw for nothing.
+// Removed from all spawn pools and the DumpBossIds list as of v1.1.1.
+//
+// v1.1.1 (12/10/26) — NIMRODS 0.13.1 / MelonLoader 0.7.4: UnitModel was renamed
+// to HeroModel (fixed by rebuilding), EnemyManager.Spawn now takes an
+// EntityManager and returns an Entity, and the spawn timer resets if the run
+// clock goes backwards mid-run.
 //
 // WARM-UP FIX (added): FEntityManager.Get<EnemyEntity> is a generic IL2Cpp
 // interop method. Calling it for the first time ever from inside OnUpdate()
@@ -87,7 +93,6 @@ namespace NimrodsSpawnMod
             "enemy_miniboss_bee_betty",
             "enemybarrens_miniboss_arachnia",
             "enemy_miniboss_beeswarm_leader",
-            "enemy_miniboss_shroomite",
             "enemy_miniboss_sporeswarm_leader",
         };
 
@@ -169,6 +174,13 @@ namespace NimrodsSpawnMod
             if (!Enabled.Value) return;
             float t = GetTimePassed();
             if (t <= 0f) return;
+            // Handle the run clock resetting mid-run (e.g. stage change) so spawns don't stall
+            if (t < _lastSpawnTime)
+            {
+                if (ShowDebug.Value)
+                    MelonLogger.Msg($"[NimrodsSpawnMod] Run clock went backwards ({_lastSpawnTime:F0}s -> {t:F0}s), resetting spawn timer");
+                _lastSpawnTime = t;
+            }
             if (t >= _lastSpawnTime + SpawnInterval.Value)
             {
                 TrySpawnMiniBoss();
@@ -328,8 +340,7 @@ namespace NimrodsSpawnMod
                     "enemy_miniboss_dungbeetle_dingleberry", "enemy_miniboss_bee_charlie",
                     "enemy_miniboss_bee_betty", "enemybarrens_miniboss_arachnia",
                     "enemy_miniboss_beeswarm_leader", "enemybarrens_miniboss_grubzilla",
-                    "enemy_miniboss_shroomite", "enemy_miniboss_sporeswarm_leader",
-                    "enemy_miniboss_sporeswarm_follower",
+                    "enemy_miniboss_sporeswarm_leader", "enemy_miniboss_sporeswarm_follower",
                 };
                 int count = 0;
                 foreach (string id in candidates)
